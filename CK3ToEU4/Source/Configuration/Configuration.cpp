@@ -80,6 +80,11 @@ void Configuration::registerKeys()
 		shatterEmpires = SHATTER_EMPIRES(std::stoi(shatterEmpiresString.getString()));
 		Log(LogLevel::Info) << "Shatter Empires set to: " << shatterEmpiresString.getString();
 	});
+	registerKeyword("shatter_empires_union", [this](const std::string& unused, std::istream& theStream) {
+		const commonItems::singleString unionString(theStream);
+		shatterEmpiresUnion = unionString.getString() == "2";
+		Log(LogLevel::Info) << "Shatter Empires Into Unions set to: " << unionString.getString();
+	});
 	registerKeyword("shatter_level", [this](const std::string& unused, std::istream& theStream) {
 		const commonItems::singleString shatterLevelString(theStream);
 		shatterLevel = SHATTER_LEVEL(std::stoi(shatterLevelString.getString()));

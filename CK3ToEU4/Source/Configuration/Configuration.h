@@ -119,6 +119,7 @@ class Configuration: commonItems::parser
 	[[nodiscard]] const auto& getStartDateOption() const { return startDate; }
 	[[nodiscard]] const auto& getHRE() const { return iAmHre; }
 	[[nodiscard]] const auto& getShatterEmpires() const { return shatterEmpires; }
+	[[nodiscard]] auto getShatterEmpiresUnion() const { return shatterEmpiresUnion; }
 	[[nodiscard]] const auto& getShatterLevel() const { return shatterLevel; }
 	[[nodiscard]] const auto& getDejure() const { return dejure; }
 	[[nodiscard]] const auto& getShatterHRELevel() const { return shatterHRELevel; }
@@ -155,6 +156,7 @@ class Configuration: commonItems::parser
 	STARTDATE startDate = STARTDATE::EU;
 	I_AM_HRE iAmHre = I_AM_HRE::HRE;
 	SHATTER_EMPIRES shatterEmpires = SHATTER_EMPIRES::NONE;
+	bool shatterEmpiresUnion = false;
 	SHATTER_HRE_LEVEL shatterHRELevel = SHATTER_HRE_LEVEL::DUTCHY;
 	SHATTER_LEVEL shatterLevel = SHATTER_LEVEL::DUTCHY;
 	SIBERIA siberia = SIBERIA::CLEAR_SIBERIA;

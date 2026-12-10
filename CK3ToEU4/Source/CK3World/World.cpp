@@ -766,6 +766,8 @@ int CK3::World::shatterEmpire(const Configuration& theConfiguration,
 	// First we are composing a list of all members.
 	std::map<long long, std::shared_ptr<Title>> members;
 	std::map<long long, std::shared_ptr<Title>> brickList;
+	std::map<long long, std::shared_ptr<Title>> unionKingdoms; // kingdoms that stay kingdoms, united under the ex-emperor
+	const auto unionMode = theConfiguration.getShatterEmpiresUnion();
 	for (const auto& vassal: theEmpire.second->getDFVassals())
 	{
 
@@ -787,7 +789,11 @@ int CK3::World::shatterEmpire(const Configuration& theConfiguration,
 		}
 		else if (vassal.second->getLevel() == LEVEL::KINGDOM)
 		{
-			if (shatterKingdoms && vassal.second->getName() != "k_papal_state" && vassal.second->getName() != "k_orthodox")
+			if (unionMode && vassal.second->getName() != "k_papal_state" && vassal.second->getName() != "k_orthodox")
+			{
+				unionKingdoms.insert(vassal);
+			}
+			else if (shatterKingdoms && vassal.second->getName() != "k_papal_state" && vassal.second->getName() != "k_orthodox")
 			{ // hard override for special empire members
 
 				for (const auto& vassalVassal: vassal.second->getDFVassals())
@@ -831,7 +837,24 @@ int CK3::World::shatterEmpire(const Configuration& theConfiguration,
 
 	// Finally, dispose of the shell.
 	brickedPeople.insert(*theEmpire.second->getHolder());
+	const auto emperor = theEmpire.second->getHolder();
+	// Remember where the capital was before the shell is gone.
+	std::shared_ptr<Title> capitalKingdom;
+	if (!unionKingdoms.empty())
+	{
+		auto climber = theEmpire.second->getCapital().second;
+		while (climber && climber->getLevel() != LEVEL::KINGDOM && climber->getDJLiege() && climber->getDJLiege()->second)
+			climber = climber->getDJLiege()->second;
+		if (climber && climber->getLevel() == LEVEL::KINGDOM)
+			for (const auto& kingdom: unionKingdoms)
+				if (kingdom.second == climber)
+					capitalKingdom = climber;
+	}
 	theEmpire.second->brickTitle();
+
+	// Union mode: ex-emperor becomes the common ruler of all kingdoms of the empire.
+	if (!unionKingdoms.empty())
+		formUnion(theEmpire.first, emperor, unionKingdoms, capitalKingdom);
 
 	// Same as with HREmperor, we need to roll back counties or duchies that got released from ex-emperor himself or kings.
 	for (const auto& afflictedPerson: brickedPeople)
@@ -873,6 +896,71 @@ int CK3::World::shatterEmpire(const Configuration& theConfiguration,
 	}
 
 	return static_cast<int>(members.size());
+}
+
+void CK3::World::formUnion(const std::string& empireName,
+	 const std::optional<std::pair<long long, std::shared_ptr<Character>>>& emperor,
+	 const std::map<long long, std::shared_ptr<Title>>& kingdoms,
+	 const std::shared_ptr<Title>& capitalKingdom) const
+{
+	for (const auto& kingdom: kingdoms)
+		if (kingdom.second)
+			kingdom.second->grantIndependence();
+
+	if (!emperor || !emperor->second || !emperor->second->getCharacterDomain())
+	{
+		Log(LogLevel::Warning) << "Cannot form union for " << empireName << ": ex-emperor is not linked. Kingdoms stay independent.";
+		return;
+	}
+
+	// The ruler must hold actual land, otherwise his kingdoms will be filtered out as landless.
+	auto holdsLand = false;
+	for (const auto& title: emperor->second->getCharacterDomain()->getDomain())
+		if (title.second && title.second->getLevel() == LEVEL::COUNTY)
+			holdsLand = true;
+	if (!holdsLand)
+	{
+		Log(LogLevel::Warning) << "Cannot form union for " << empireName << ": ex-emperor holds no land. Kingdoms stay independent.";
+		return;
+	}
+
+	std::vector<std::pair<long long, std::shared_ptr<Title>>> newDomain;
+	// Capital kingdom first: the first domain title with an EU4 tag becomes the senior partner.
+	for (const auto& kingdom: kingdoms)
+		if (kingdom.second && kingdom.second == capitalKingdom)
+			newDomain.emplace_back(kingdom);
+	if (!capitalKingdom)
+		Log(LogLevel::Warning) << "Capital of " << empireName << " is not in any of its kingdoms; the senior partner is picked arbitrarily.";
+
+	for (const auto& kingdom: kingdoms)
+	{
+		if (!kingdom.second || kingdom.second == capitalKingdom)
+			continue;
+		const auto& oldHolder = kingdom.second->getHolder();
+		if (oldHolder && oldHolder->second && oldHolder->first != emperor->first)
+			oldHolder->second->dropTitleFromDomain(kingdom.first);
+		if (!oldHolder)
+			continue; // vacant kingdom stays vacant.
+		newDomain.emplace_back(kingdom);
+	}
+
+	for (const auto& kingdom: newDomain)
+	{
+		const auto& oldHolder = kingdom.second->getHolder();
+		if (oldHolder && oldHolder->second && oldHolder->first != emperor->first)
+			oldHolder->second->dropTitleFromDomain(kingdom.first);
+		kingdom.second->loadHolder(*emperor);
+	}
+
+	// Rebuild ruler's domain: kingdoms first, then everything else he had.
+	std::set<long long> placed;
+	for (const auto& title: newDomain)
+		placed.insert(title.first);
+	for (const auto& title: emperor->second->getCharacterDomain()->getDomain())
+		if (!placed.count(title.first))
+			newDomain.emplace_back(title);
+	emperor->second->loadDomain(newDomain);
+	Log(LogLevel::Info) << "<> " << empireName << " formed a union of " << kingdoms.size() << " kingdoms.";
 }
 
 void CK3::World::filterIndependentTitles()

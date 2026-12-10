@@ -126,6 +126,25 @@ option = {
 	}
 }
 option = {
+	name = shatter_empires_union
+	displayName = SHAUNI
+	tooltip = SHAUNITIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = SHAUNI1
+			tooltip = SHAUNI1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = SHAUNI2
+			tooltip = SHAUNI2TIP
+			default = false
+		}
+	}
+}
+option = {
 	name = shatter_level
 	displayName = SHADIP
 	tooltip = SHADIPTIP
