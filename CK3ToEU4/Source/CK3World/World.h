@@ -80,10 +80,9 @@ class World: commonItems::parser
 	[[nodiscard]] int shatterEmpire(const Configuration& theConfiguration,
 		 const std::pair<std::string, std::shared_ptr<Title>>& theEmpire,
 		 bool shatterKingdoms) const;
-	void formUnion(const std::string& empireName,
-		 const std::optional<std::pair<long long, std::shared_ptr<Character>>>& emperor,
-		 const std::map<long long, std::shared_ptr<Title>>& kingdoms,
-		 const std::shared_ptr<Title>& capitalKingdom) const;
+	[[nodiscard]] std::optional<int> shatterEmpireIntoUnion(const Configuration& theConfiguration,
+		 const std::pair<std::string, std::shared_ptr<Title>>& theEmpire,
+		 bool shatterKingdoms) const;
 	void filterIndependentTitles();
 	void splitVassals(const Configuration& theConfiguration);
 	void gatherCourtierNames();
