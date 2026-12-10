@@ -802,10 +802,32 @@ std::optional<int> CK3::World::shatterEmpireIntoUnion(const Configuration& theCo
 		return nullptr;
 	};
 
-	// Senior partner: the kingdom where the empire's capital is.
-	const auto capitalKingdom = kingdomOf(empire->getCapital().second);
+	// Senior partner: the kingdom where the empire's capital is. Title::capital is only an ID, so resolve it by hand.
+	std::shared_ptr<Title> capitalTitle = empire->getCapital().second;
+	if (!capitalTitle)
+		for (const auto& title: titles.getTitles())
+			if (title.second && title.second->getID() == empire->getCapital().first)
+			{
+				capitalTitle = title.second;
+				break;
+			}
+	auto capitalKingdom = kingdomOf(capitalTitle);
+	if (!capitalKingdom && emperor.second->getCharacterDomain()->getRealmCapital().second)
+		capitalKingdom = kingdomOf(emperor.second->getCharacterDomain()->getRealmCapital().second); // emperor's own capital barony
 	if (!capitalKingdom || !eligible.contains(capitalKingdom->getID()))
-		return std::nullopt;
+	{
+		Log(LogLevel::Warning) << theEmpire.first << " capital kingdom is unusable, picking the largest eligible kingdom as senior partner.";
+		capitalKingdom.reset();
+		size_t best = 0;
+		for (const auto& kingdom: eligible)
+			if (kingdom.second->getDFVassals().size() >= best && (kingdom.second->getHolder() || !kingdom.second->getDFVassals().empty()))
+			{
+				best = kingdom.second->getDFVassals().size();
+				capitalKingdom = kingdom.second;
+			}
+		if (!capitalKingdom)
+			return std::nullopt;
+	}
 
 	Log(LogLevel::Info) << "-> " << theEmpire.first << " is becoming a union, senior partner: " << capitalKingdom->getName();
 	auto released = 0;
