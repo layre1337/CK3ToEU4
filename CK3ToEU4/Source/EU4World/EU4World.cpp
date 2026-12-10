@@ -1396,28 +1396,15 @@ void EU4::World::resolvePersonalUnions()
 		// We now have a holder, his primary, and religion. Let's resolve multiple crowns.
 		if (!heathen && primaryTitle.second->getGovernment() == "monarchy")
 		{
-			auto unionCount = 0;
 			for (const auto& title: holderTitle.second)
 			{
 				if (title.first == primaryTitle.first)
 					continue;
 				if (title.second->getProvinces().empty())
 					continue;
-				// Craft a relation. Going up to a max of 3 unions.
-				if (unionCount <= 2)
-				{
-					diplomacy.addAgreement(std::make_shared<Agreement>(primaryTitle.first, title.first, "union", primaryTitle.second->getConversionDate()));
-					++unionCount;
-					++puCounter;
-				}
-				else
-				{
-					// too many unions.
-					primaryTitle.second->annexCountry(title);
-					++annexCounter;
-					if (primaryTitle.second->isHREEmperor() && emperorTag != primaryTitle.first)
-						emperorTag = primaryTitle.first;
-				}
+				// Craft a relation. No limit on the number of unions.
+				diplomacy.addAgreement(std::make_shared<Agreement>(primaryTitle.first, title.first, "union", primaryTitle.second->getConversionDate()));
+				++puCounter;
 			}
 		}
 		else
