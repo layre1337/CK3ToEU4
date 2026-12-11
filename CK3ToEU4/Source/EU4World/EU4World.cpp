@@ -1387,14 +1387,8 @@ void EU4::World::resolvePersonalUnions()
 			}
 		}
 
-		// religion
-		auto heathen = false;
-		if (!relevantHolders[holderTitle.first]->getFaith() ||
-			 relevantHolders[holderTitle.first]->getFaith()->second->getReligion().second->getName() != "christianity_religion")
-			heathen = true;
-
 		// We now have a holder, his primary, and religion. Let's resolve multiple crowns.
-		if (!heathen && primaryTitle.second->getGovernment() == "monarchy")
+		if (primaryTitle.second->getGovernment() == "monarchy")
 		{
 			for (const auto& title: holderTitle.second)
 			{
@@ -1409,7 +1403,7 @@ void EU4::World::resolvePersonalUnions()
 		}
 		else
 		{
-			// heathens annex straight up.
+			// non-monarchies annex straight up.
 			for (const auto& title: holderTitle.second)
 			{
 				if (title.first == primaryTitle.first)
